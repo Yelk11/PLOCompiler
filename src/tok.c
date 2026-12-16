@@ -1,10 +1,24 @@
 #include "tok.h"
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <ctype.h>
+#include <errno.h>
 
 
 
-tok_to_string(token tok)
+token_t *init_token(char *value, int type)
 {
-    switch(tok)
+    token_t* tok = calloc(1, sizeof(token_t));
+    tok->value = value;
+    tok->type = type;
+    return tok;
+}
+
+
+char* tok_to_string(token_t* tok)
+{
+    switch(tok->type)
     {
         case TOK_EOF:
             return "EOF";
@@ -77,7 +91,4 @@ tok_to_string(token tok)
     }
     
 }
-string_to_tok(char* str)
-{
 
-}

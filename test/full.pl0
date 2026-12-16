@@ -1,0 +1,32 @@
+const c1 = 10, c2 = 20;
+var x, y, res;
+
+procedure calc;
+var temp;
+begin
+  temp := (c2 - c1) * 2 / 4 + 5;
+  if odd temp then
+    res := temp
+  else
+    res := temp + 1;
+  while x < c2 do
+  begin
+    x := x + 1;
+    if x >= c1 then
+      if x <= c2 then
+        if x <> 15 then
+          call noop
+  end
+end;
+
+procedure noop;
+begin
+  y := res
+end;
+
+begin
+  ? x;
+  call calc;
+  ! res;
+  ! y
+end.

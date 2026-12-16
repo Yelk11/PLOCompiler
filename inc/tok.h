@@ -4,7 +4,10 @@
 #define MAX_LEXEME 255
 
 
-typedef enum {
+typedef struct{
+    char* value;
+
+enum {
     TOK_EOF,
     TOK_ERROR,
     TOK_IDENT,
@@ -41,11 +44,13 @@ typedef enum {
     TOK_QMARK,   /* ? (read)  */
     TOK_EMARK    /* ! (write) */
 
+    }type;
 } token_t;
 
 
 
-tok_to_string(token_t tok);
-string_to_tok(char* str);
+char* tok_to_string(token_t* tok);
+token_t *init_token(char *value, int type);
+
 
 #endif

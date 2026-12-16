@@ -5,32 +5,324 @@
 #include <ctype.h>
 #include <errno.h>
 
-Lexer* init_lex(char* src)
+int is_next_token(lexer_T *lexer, char *str);
+
+/*
+    init_lexer
+
+    initiates the lexer and returns a pointer to it
+*/
+lexer_T *init_lexer(char *src)
 {
-    Lexer* lex = calloc(1, sizeof(Lexer));
-    lex->pos = 0;
-    lex->src = src;
-    lex->line = 1;
-    return lex;
+    lexer_T *lexer = calloc(1, sizeof(struct lexer_T));
+    lexer->src = src;
+    lexer->i = 0;
+    lexer->c = lexer->src[lexer->i];
+    lexer->line = 1;
+    lexer->col = 1;
+    return lexer;
+}
+
+/*
+    lexer_next_token
+
+    returns the next token in the lexer
+*/
+token_t *lexer_next_token(lexer_T *lexer)
+{
+    lexer_skip_whitespace(lexer);
+    lexer_skip_comment(lexer);
+    char *value = calloc(1, sizeof(char));
+
+    while (lexer->i <= strlen(lexer->src))
+    {
+
+        if (isalpha(lexer->c))
+        {
+            free(value);
+            return lexer_parse_id(lexer);
+        }
+        if (isdigit(lexer->c))
+        {
+            free(value);
+            return lexer_parse_number(lexer);
+        }
+
+        switch (lexer->c)
+        {
+        case '.':
+            if (is_next_token(lexer, "."))
+            {
+                return lexer_advance_current(lexer, TOK_PERIOD);
+            }
+        case '>':
+            if (is_next_token(lexer, ">"))
+            {
+                return lexer_advance_current(lexer, TOK_GTR);
+            }
+            if (is_next_token(lexer, ">="))
+            {
+                return lexer_advance_current(lexer, TOK_GEQ);
+            }
+        case '<':
+            if (is_next_token(lexer, "<="))
+            {
+                return lexer_advance_current(lexer, TOK_LEQ);
+            }
+            if (is_next_token(lexer, "<"))
+            {
+                return lexer_advance_current(lexer, TOK_LSS);
+            }
+        case '+':
+            if (is_next_token(lexer, "+"))
+            {
+                return lexer_advance_current(lexer, TOK_PLUS);
+            }
+        case '-':
+            if (is_next_token(lexer, "-"))
+            {
+                return lexer_advance_current(lexer, TOK_MINUS);
+            }
+        case '*':
+            if (is_next_token(lexer, "*"))
+            {
+                return lexer_advance_current(lexer, TOK_MULT);
+            }
+        case '/':
+            if (is_next_token(lexer, "/"))
+            {
+                return lexer_advance_current(lexer, TOK_SLASH);
+            }
+        case '=':
+            if (is_next_token(lexer, "="))
+            {
+                return lexer_advance_current(lexer, TOK_EQL);
+            }
+        case '#':
+            if (is_next_token(lexer, "#"))
+            {
+                return lexer_advance_current(lexer, TOK_NEQ);
+            }
+        case ';':
+            if (is_next_token(lexer, ";"))
+            {
+                return lexer_advance_current(lexer, TOK_SEMICOLON);
+            }
+        case ',':
+            if (is_next_token(lexer, ","))
+            {
+                return lexer_advance_current(lexer, TOK_COMMA);
+            }
+        case ':':
+            if (is_next_token(lexer, ":="))
+            {
+                return lexer_advance_current(lexer, TOK_BECOMES);
+            }
+        case '(':
+            if (is_next_token(lexer, "("))
+            {
+                return lexer_advance_current(lexer, TOK_LPAREN);
+            }
+        case ')':
+            if (is_next_token(lexer, ")"))
+            {
+                return lexer_advance_current(lexer, TOK_RPAREN);
+            }
+        case '?':
+            if (is_next_token(lexer, "?"))
+            {
+                return lexer_advance_current(lexer, TOK_QMARK);
+            }
+        case '!':
+            if (is_next_token(lexer, "!"))
+            {
+                return lexer_advance_current(lexer, TOK_EMARK);
+            }
+        case '\0': // EOF
+            return init_token(value, TOK_EOF);
+        case '\xff':
+            break;
+        default:
+            printf("[Lexer]: Unexpected character `%c` (%d)\n", lexer->c, (int)lexer->c);
+            exit(1);
+            break;
+        }
+
+        lexer_advance(lexer);
+    }
+    return init_token(value, TOK_EOF);
 }
 
 
 
+/*
+    lexer_peek_next_token
 
-
-
-
-token_t next_token(Lexer *lex)
+    looks ahead a certain number of tokens (words) and returns that token
+*/
+token_t *lexer_peek_next_token(lexer_T *lexer, int words)
 {
-    skip_white_space();
-    skip_comment();
-    
-    
+    lexer_T temp_lexer;
 
+    temp_lexer = *lexer;
+    for (int i = 0; i < (words); i++)
+    {
+        lexer_next_token(&temp_lexer);
+    }
+    return lexer_next_token(&temp_lexer);
+}
 
+/*
+    is_next_token
+
+    returns true if next token is a certain word
+*/
+int is_next_token(lexer_T *lexer, char *str)
+{
+    char *temp_str = calloc(strlen(str), sizeof(char));
+    for (int i = 0; i < strlen(str); i++)
+    {
+        temp_str = strcat(temp_str, (char[]){lexer_peek(lexer, i), '\0'});
+    }
+    int temp = strcmp(temp_str, str) == 0;
+    free(temp_str);
+    return temp;
+}
+
+char lexer_peek(lexer_T *lexer, int offset)
+{
+    return lexer->src[lexer->i + offset];
+}
+
+void lexer_advance(lexer_T *lexer)
+{
+    if (lexer->c != '\0')
+    {
+        lexer->i += 1;
+        lexer->c = lexer->src[lexer->i];
+        if(lexer->c == '\n')
+        {
+            lexer->col = 1;
+            lexer->line++;
+        }else{
+            lexer->col++;
+        }
+    }
+}
+
+token_t *lexer_advance_current(lexer_T *lexer, int type)
+{
+    char *value = calloc(2, sizeof(char));
+    value[0] = lexer->c;
+    value[1] = '\0';
+
+    token_t *token = init_token(value, type);
+    lexer_advance(lexer);
+
+    return token;
+}
+
+token_t *lexer_advance_with(lexer_T *lexer, token_t *token)
+{
+    lexer_advance(lexer);
+    return token;
+}
+
+void lexer_skip_whitespace(lexer_T *lexer)
+{
+    while (lexer->c == 13 || lexer->c == 10 || lexer->c == ' ' || lexer->c == '\t' || lexer->c == '\n')
+        lexer_advance(lexer);
+}
+
+void lexer_skip_comment(lexer_T *lexer)
+{
+    if (lexer->c == '/')
+    {
+        lexer_advance(lexer);
+        if (lexer->c == '/')
+        {
+            while (lexer->c != '\n')
+            {
+                lexer_advance(lexer);
+            }
+            lexer_advance(lexer);
+        }
+        else if (lexer->c == '*')
+        {
+            lexer_advance(lexer);
+            while (lexer->c != '*' && lexer_peek(lexer, 1) != '/')
+            {
+                lexer_advance(lexer);
+            }
+            lexer_advance(lexer);
+        }
+    }
+    lexer_skip_whitespace(lexer);
 }
 
 
+
+token_t *lexer_parse_id(lexer_T *lexer)
+{
+    size_t len = 0;
+    size_t cap = 16;
+    char *value = malloc(cap);
+    if (!value) return NULL;
+
+    // PL/0 identifiers start with a letter/_ (handled before calling) 
+    // and can contain letters, digits, or underscores
+    while (isalnum((unsigned char)lexer->c) || lexer->c == '_')
+    {
+        if (len + 1 >= cap)
+        {
+            cap *= 2;
+            char *tmp = realloc(value, cap);
+            if (!tmp)
+            {
+                free(value);
+                return NULL;
+            }
+            value = tmp;
+        }
+        value[len++] = lexer->c;
+        lexer_advance(lexer);
+    }
+    value[len] = '\0';
+
+    // Standard PL/0 keywords
+    if (strcmp(value, "const") == 0)     return init_token(value, TOK_CONST);
+    if (strcmp(value, "var") == 0)       return init_token(value, TOK_VAR);
+    if (strcmp(value, "procedure") == 0) return init_token(value, TOK_PROCEDURE);
+    if (strcmp(value, "call") == 0)      return init_token(value, TOK_CALL);
+    if (strcmp(value, "begin") == 0)     return init_token(value, TOK_BEGIN);
+    if (strcmp(value, "end") == 0)       return init_token(value, TOK_END);
+    if (strcmp(value, "if") == 0)        return init_token(value, TOK_IF);
+    if (strcmp(value, "then") == 0)      return init_token(value, TOK_THEN);
+    if (strcmp(value, "while") == 0)     return init_token(value, TOK_WHILE);
+    if (strcmp(value, "do") == 0)        return init_token(value, TOK_DO);
+    if (strcmp(value, "odd") == 0)       return init_token(value, TOK_ODD);
+
+    // Optional I/O extensions common in PL/0 implementations
+    if (strcmp(value, "read") == 0)      return init_token(value, TOK_QMARK);
+    if (strcmp(value, "write") == 0)     return init_token(value, TOK_EMARK);
+
+    return init_token(value, TOK_IDENT);
+}
+
+
+token_t *lexer_parse_number(lexer_T *lexer)
+{
+    char *value = calloc(1, sizeof(char));
+
+    while (isdigit(lexer->c))
+    {
+        value = realloc(value, (strlen(value) + 2) * sizeof(char));
+        strcat(value, (char[]){lexer->c, 0});
+        lexer_advance(lexer);
+    }
+
+    return init_token(value, TOK_NUMBER);
+}
 
 
 
