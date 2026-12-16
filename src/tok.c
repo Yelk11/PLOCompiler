@@ -44,8 +44,6 @@ char* tok_to_string(int tok)
             return "if";
         case TOK_THEN:
             return "then";
-        case TOK_ELSE:
-            return "else";
         case TOK_WHILE:
             return "while";
         case TOK_DO:

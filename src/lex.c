@@ -237,31 +237,64 @@ void lexer_skip_whitespace(lexer_T *lexer)
 
 void lexer_skip_comment(lexer_T *lexer)
 {
-    if (lexer->c == '/')
+    for (;;)
     {
-        lexer_advance(lexer);
-        if (lexer->c == '/')
+        lexer_skip_whitespace(lexer);
+
+        if (lexer->c == '/' && lexer_peek(lexer, 1) == '/')
         {
-            while (lexer->c != '\n')
+            lexer_advance(lexer);
+            lexer_advance(lexer);
+            while (lexer->c != '\n' && lexer->c != '\0')
             {
                 lexer_advance(lexer);
             }
+            if (lexer->c == '\n')
+            {
+                lexer_advance(lexer);
+            }
+        }
+        else if ((lexer->c == '/' && lexer_peek(lexer, 1) == '*') ||
+                 (lexer->c == '(' && lexer_peek(lexer, 1) == '*'))
+        {
+            char closing = lexer->c == '/' ? '/' : ')';
+            lexer_advance(lexer);
+            lexer_advance(lexer);
+            while (lexer->c != '\0' &&
+                   !(lexer->c == '*' && lexer_peek(lexer, 1) == closing))
+            {
+                lexer_advance(lexer);
+            }
+            if (lexer->c == '\0')
+            {
+                fprintf(stderr, "[Lexer] Unterminated block comment\n");
+                exit(EXIT_FAILURE);
+            }
+            lexer_advance(lexer);
             lexer_advance(lexer);
         }
-        else if (lexer->c == '*')
+        else
         {
-            lexer_advance(lexer);
-            while (lexer->c != '*' && lexer_peek(lexer, 1) != '/')
-            {
-                lexer_advance(lexer);
-            }
-            lexer_advance(lexer);
+            return;
         }
     }
-    lexer_skip_whitespace(lexer);
 }
 
 
+
+static int equals_ignore_case(const char *left, const char *right)
+{
+    while (*left && *right)
+    {
+        if (tolower((unsigned char)*left) != tolower((unsigned char)*right))
+        {
+            return 0;
+        }
+        left++;
+        right++;
+    }
+    return *left == '\0' && *right == '\0';
+}
 
 token_t *lexer_parse_id(lexer_T *lexer)
 {
@@ -291,22 +324,22 @@ token_t *lexer_parse_id(lexer_T *lexer)
     value[len] = '\0';
 
     // Standard PL/0 keywords
-    if (strcmp(value, "const") == 0)     return init_token(value, TOK_CONST);
-    if (strcmp(value, "var") == 0)       return init_token(value, TOK_VAR);
-    if (strcmp(value, "procedure") == 0) return init_token(value, TOK_PROCEDURE);
-    if (strcmp(value, "call") == 0)      return init_token(value, TOK_CALL);
-    if (strcmp(value, "begin") == 0)     return init_token(value, TOK_BEGIN);
-    if (strcmp(value, "end") == 0)       return init_token(value, TOK_END);
-    if (strcmp(value, "if") == 0)        return init_token(value, TOK_IF);
-    if (strcmp(value, "then") == 0)      return init_token(value, TOK_THEN);
-    if (strcmp(value, "else") == 0)      return init_token(value, TOK_ELSE);
-    if (strcmp(value, "while") == 0)     return init_token(value, TOK_WHILE);
-    if (strcmp(value, "do") == 0)        return init_token(value, TOK_DO);
-    if (strcmp(value, "odd") == 0)       return init_token(value, TOK_ODD);
+    if (equals_ignore_case(value, "const"))     return init_token(value, TOK_CONST);
+    if (equals_ignore_case(value, "var"))       return init_token(value, TOK_VAR);
+    if (equals_ignore_case(value, "procedure")) return init_token(value, TOK_PROCEDURE);
+    if (equals_ignore_case(value, "call"))      return init_token(value, TOK_CALL);
+    if (equals_ignore_case(value, "begin"))     return init_token(value, TOK_BEGIN);
+    if (equals_ignore_case(value, "end"))       return init_token(value, TOK_END);
+    if (equals_ignore_case(value, "if"))        return init_token(value, TOK_IF);
+    if (equals_ignore_case(value, "then"))      return init_token(value, TOK_THEN);
+    if (equals_ignore_case(value, "else"))      return init_token(value, TOK_ELSE);
+    if (equals_ignore_case(value, "while"))     return init_token(value, TOK_WHILE);
+    if (equals_ignore_case(value, "do"))        return init_token(value, TOK_DO);
+    if (equals_ignore_case(value, "odd"))       return init_token(value, TOK_ODD);
 
     // Optional I/O extensions common in PL/0 implementations
-    if (strcmp(value, "read") == 0)      return init_token(value, TOK_QMARK);
-    if (strcmp(value, "write") == 0)     return init_token(value, TOK_EMARK);
+    if (equals_ignore_case(value, "read"))  return init_token(value, TOK_QMARK);
+    if (equals_ignore_case(value, "write")) return init_token(value, TOK_EMARK);
 
     return init_token(value, TOK_IDENT);
 }

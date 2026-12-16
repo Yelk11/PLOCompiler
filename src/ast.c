@@ -90,6 +90,10 @@ void ast_print(const ast_t *node, int indent) {
             printf("Assign %s :=\n", node->assign.name);
             ast_print(node->assign.expr, indent + 1);
             break;
+        case NODE_BEGIN:
+            printf("Begin\n");
+            ast_print(node->begin_stmt.stmts, indent + 1);
+            break;
         case NODE_BINOP:
         case NODE_RELOP:
             printf("Op (%d)\n", node->binop.op);
@@ -102,7 +106,6 @@ void ast_print(const ast_t *node, int indent) {
         case NODE_NUMBER:
             printf("Number (%d)\n", node->number.value);
             break;
-        /* Add remaining statement cases (IF, WHILE, BEGIN, CALL, READ, WRITE) */
         default:
             printf("Node (%d)\n", node->kind);
             break;

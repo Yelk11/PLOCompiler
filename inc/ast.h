@@ -94,11 +94,10 @@ typedef struct ast_t {
             struct ast_t *stmts;  /* Linked list of statements via ->next */
         } begin_stmt;
 
-        /* NODE_IF: if cond then then_stmt [else else_stmt] */
+        /* NODE_IF: if cond then then_stmt */
         struct {
             struct ast_t *cond;
             struct ast_t *then_stmt;
-            struct ast_t *else_stmt;
         } if_stmt;
 
         /* NODE_WHILE: while cond do body */

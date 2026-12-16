@@ -72,7 +72,7 @@ int accept(lexer_T* lex, int tok)
 void error(lexer_T* lex, char* msg)
 {
     fprintf(stderr, "Parse error: %s\n", msg ? msg : "unknown error");
-    printf("char %c col %d line %d\n", lex->c, lex->col, lex->line);
+    printf("char %c col %d line %d\n", lex->src[lex->i + 1], lex->col, lex->line);
     exit(EXIT_FAILURE);
 }
 
