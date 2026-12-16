@@ -56,18 +56,22 @@ token_t *lexer_next_token(lexer_T *lexer)
                 return lexer_advance_current(lexer, TOK_PERIOD);
             }
         case '>':
-            if (is_next_token(lexer, ">"))
-            {
-                return lexer_advance_current(lexer, TOK_GTR);
-            }
             if (is_next_token(lexer, ">="))
             {
                 return lexer_advance_current(lexer, TOK_GEQ);
+            }
+            if (is_next_token(lexer, ">"))
+            {
+                return lexer_advance_current(lexer, TOK_GTR);
             }
         case '<':
             if (is_next_token(lexer, "<="))
             {
                 return lexer_advance_current(lexer, TOK_LEQ);
+            }
+            if (is_next_token(lexer, "<>"))
+            {
+                return lexer_advance_current(lexer, TOK_NEQ);
             }
             if (is_next_token(lexer, "<"))
             {
@@ -179,14 +183,7 @@ token_t *lexer_peek_next_token(lexer_T *lexer, int words)
 */
 int is_next_token(lexer_T *lexer, char *str)
 {
-    char *temp_str = calloc(strlen(str), sizeof(char));
-    for (int i = 0; i < strlen(str); i++)
-    {
-        temp_str = strcat(temp_str, (char[]){lexer_peek(lexer, i), '\0'});
-    }
-    int temp = strcmp(temp_str, str) == 0;
-    free(temp_str);
-    return temp;
+    return strncmp(lexer->src + lexer->i, str, strlen(str)) == 0;
 }
 
 char lexer_peek(lexer_T *lexer, int offset)
@@ -212,12 +209,16 @@ void lexer_advance(lexer_T *lexer)
 
 token_t *lexer_advance_current(lexer_T *lexer, int type)
 {
-    char *value = calloc(2, sizeof(char));
-    value[0] = lexer->c;
-    value[1] = '\0';
+    size_t length = type == TOK_BECOMES || type == TOK_LEQ || type == TOK_GEQ ||
+                    (type == TOK_NEQ && lexer->c == '<') ? 2 : 1;
+    char *value = calloc(length + 1, sizeof(char));
+    memcpy(value, lexer->src + lexer->i, length);
 
     token_t *token = init_token(value, type);
-    lexer_advance(lexer);
+    for (size_t i = 0; i < length; i++)
+    {
+        lexer_advance(lexer);
+    }
 
     return token;
 }
@@ -298,6 +299,7 @@ token_t *lexer_parse_id(lexer_T *lexer)
     if (strcmp(value, "end") == 0)       return init_token(value, TOK_END);
     if (strcmp(value, "if") == 0)        return init_token(value, TOK_IF);
     if (strcmp(value, "then") == 0)      return init_token(value, TOK_THEN);
+    if (strcmp(value, "else") == 0)      return init_token(value, TOK_ELSE);
     if (strcmp(value, "while") == 0)     return init_token(value, TOK_WHILE);
     if (strcmp(value, "do") == 0)        return init_token(value, TOK_DO);
     if (strcmp(value, "odd") == 0)       return init_token(value, TOK_ODD);

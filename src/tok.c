@@ -16,9 +16,9 @@ token_t *init_token(char *value, int type)
 }
 
 
-char* tok_to_string(token_t* tok)
+char* tok_to_string(int tok)
 {
-    switch(tok->type)
+    switch(tok)
     {
         case TOK_EOF:
             return "EOF";
@@ -44,6 +44,8 @@ char* tok_to_string(token_t* tok)
             return "if";
         case TOK_THEN:
             return "then";
+        case TOK_ELSE:
+            return "else";
         case TOK_WHILE:
             return "while";
         case TOK_DO:

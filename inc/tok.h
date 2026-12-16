@@ -21,6 +21,7 @@ enum {
     TOK_END,
     TOK_IF,
     TOK_THEN,
+    TOK_ELSE,
     TOK_WHILE,
     TOK_DO,
     TOK_ODD,
@@ -49,7 +50,7 @@ enum {
 
 
 
-char* tok_to_string(token_t* tok);
+char* tok_to_string(int tok);
 token_t *init_token(char *value, int type);
 
 

@@ -1,15 +1,17 @@
 #include "lex.h"
+#include "ast.h"
+#include "parse.h"
 #include <stdlib.h>
 #include <stdio.h>
 
-int main()
+int main(int argc, char *argv[])
 {
     long lSize;
     char *buffer;
-    FILE* fp = fopen("test/full.pl0", "rb");
+    FILE* fp = fopen(argv[1], "rb");
 
 
-    if( !fp ) perror("blah.txt"),exit(1);
+    if( !fp ) perror(argv[1]),exit(1);
     fseek( fp , 0L , SEEK_END);
     lSize = ftell( fp );
     rewind( fp );
@@ -23,19 +25,8 @@ int main()
     fclose(fp),free(buffer),fputs("entire read fails",stderr),exit(1);
     lexer_T* lex = init_lexer(buffer);
     
-    while (1)
-    {
-        token_t *token = lexer_next_token(lex);
-        if (token->type == TOK_EOF)
-        {
-            free(token->value);
-            free(token);
-            break;
-        }
-        printf("%s: %s\n", tok_to_string(token), token->value);
-        free(token->value);
-        free(token);
-    }
+
+    ast_print(parse(lex), 1);
     fclose(fp);
     free(buffer);
     return 0;

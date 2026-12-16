@@ -1,32 +1,32 @@
-const c1 = 10, c2 = 20;
-var x, y, res;
+const limit = 100, step = 1;
+var x, y, rem, isodd;
 
-procedure calc;
-var temp;
-begin
-  temp := (c2 - c1) * 2 / 4 + 5;
-  if odd temp then
-    res := temp
-  else
-    res := temp + 1;
-  while x < c2 do
+procedure mod;
+  var q;
   begin
-    x := x + 1;
-    if x >= c1 then
-      if x <= c2 then
-        if x <> 15 then
-          call noop
-  end
-end;
+    q := x / y;
+    rem := x - (q * y)
+  end;
 
-procedure noop;
-begin
-  y := res
-end;
+procedure gcd;
+  begin
+    while y # 0 do
+      begin
+        call mod;
+        x := y;
+        y := rem
+      end
+  end;
 
 begin
   ? x;
-  call calc;
-  ! res;
-  ! y
+  ? y;
+  if x < 0 then x := -x;
+  if y < 0 then y := -y;
+  call gcd;
+  ! x;
+  if odd x then isodd := +1;
+  if x <= limit then
+    if x >= step then
+      ! isodd
 end.
